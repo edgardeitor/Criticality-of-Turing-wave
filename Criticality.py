@@ -11,6 +11,8 @@ init_printing()
 from sympy.solvers import solve
 from mpmath import findroot
 
+# The script runs the file 'name_of_model.py'.
+
 modelname = input('Enter the name of the system you would like to analyze: ')
 
 if not os.path.isdir(modelname):
@@ -28,13 +30,17 @@ except:
     
 nvar = len(var)
     
+# The script runs the file 'functions.py'.
+
 try:
     exec(open(os.path.dirname(os.path.realpath(__file__)) + '\\functions.py').read())
 except:
     print('File functions.py is not in the same folder as the script you are running')
     exit()
 
-file = open('Variables.txt','w')
+file = open('Variables.txt', 'w')
+
+# The script defines the vector of variables as symbols in sympy.
 
 try:
     var
@@ -52,6 +58,8 @@ for varnum in range(nvar):
     file.write(mathematica_code(var[varnum]) + '\n')
 
 file.close()
+
+# The script defines the parameters as symbols in sympy.
     
 try:
     parameters
@@ -72,6 +80,8 @@ if npar>0:
             exit()
     parameters = newparameters
     
+# The script defines the diffusion matrix as a symbolic matrix in terms of the parameters of the system.
+    
 try:
     diffmatrix
 except:
@@ -90,6 +100,8 @@ diffmatrix = Matrix(diffmatrix)
 
 # Kinetics
 
+# The script defines the list of kinetics as a symbolic matrix in terms of the parameters of the system.
+
 try:
     kinetics
 except:
@@ -105,6 +117,8 @@ for functionnumber in range(nvar):
 
 kinetics = Matrix(kinetics)
 
+# The script writes the list of kinetics functions in mathematica_code in a text file.
+
 file = open('Kinetics.txt','w')
 for functionnumber in range(nvar):
     file.write(mathematica_code(kinetics[functionnumber]) + '\n')
@@ -114,9 +128,14 @@ jacobianmat = kinetics.jacobian(var)
 
 # Equilibria
 
+# The script evaluates the matrix of kinetics and searches for the equilibria at the parameters provided.
+
 kineticsevaluated = kinetics
 kineticsevaluated = kineticsevaluated.subs(parameters)
 eq = solve(kineticsevaluated, var)
+
+# If the script does not find any equilibrium point, it asks you whether you would like to
+# change a parameter to find it and, if yes, then you must provide a new parameter value.
 
 while eq==[]:
     print('This script could not find an equilibrium point for the given parameter values shown below: ')
@@ -146,6 +165,10 @@ while eq==[]:
         eq = solve(kineticsevaluated, var)
     else:
         break
+    
+# If there is more than one real equilibrium, the script asks you to choose one to analyze.
+# If there is only one equilibrium, then the script picks it automatically.
+
 if isinstance(eq,list) and len(eq)>1:
     print('Your system has ' + str(len(eq)) + ' equilibria for the given parameter values given by:')
     for eqnum in range(len(eq)):
@@ -163,6 +186,8 @@ elif isinstance(eq,list) and len(eq)==1:
     eq = Matrix(eq[0])
 
 # Wave conditions
+
+# The script defines symbols and standard matrices that will be used to find the normal form coefficients.
 
 muNF = symbols('muNF', real = True)
 omegaNF = symbols('omegaNF', real = True)
@@ -182,7 +207,12 @@ for counter1 in range(4):
         else:
             exec(f'coefmat{counter1}{counter2} = matrix("coefmat{counter1}{counter2}", nvar, Add(jacobianmat, Mul(- Pow({counter1}, 2), muNF, diffmatrix), Mul(- {counter2}, I, omegaNF, eye(nvar))))')
 
+# The Jacobian matrix can be complicated algebraically so the script computes the determinant of a
+# dummy matrix to simplify the process.
+
 jacobianmatdet = coefmat11.dummy.det()
+
+# The script then replaces the actual entries of the dummy matrix in the expression of the determinant.
 
 for row in range(nvar):
     for col in range(nvar):
@@ -218,6 +248,9 @@ realdeterminanteval = realdeterminant
 imagdeterminanteval = imagdeterminant
 derivativeeval = realdeterminantderivative
 
+# If the script finds at least one equilibrium, it evaluates the determinant and the Jacobian
+# matrix at the parameters provided.
+
 # if eq!=[]:
 #     for varnum in range(nvar):
 #         try:
@@ -231,6 +264,11 @@ derivativeeval = realdeterminantderivative
 #     tol = 7
 #     imtol = 15
 #     getout = 0
+        
+#     # It checks whether there is a value of \mu that solves both equations
+#     # that define the Turing bifurcation at the same time. If not, it sets a
+#     # value of k=1 to continue the calculation.
+
 #     try:
 #         mucritical = solve(derivativeeval,muNF)
 #         for muvalue in mucritical:
@@ -326,6 +364,8 @@ derivativeeval = realdeterminantderivative
 tol = 1e-7
 ksquared = 0
 omegaval = 0
+
+# The script saves the functions to find a bifurcation into text files.
     
 file = open('Real part of the determinant of the Jacobian matrix.txt','w')
 file.write(mathematica_code(realdeterminant))
@@ -341,6 +381,9 @@ file.write(mathematica_code(auxiliaryterm))
 file.close()
 
 # Normal form
+
+# The script defines a vector that will be used to find the solutions to all the linear systems
+# of equations and finds the derivatives of the kinetics up to order five.
 
 negativeRHS = Vector('dummynegativeRHS')
 
@@ -393,6 +436,8 @@ W222NF = Vector('W222NF')
 
 getout = 0
 
+# The script looks for an invertible (n-1) x (n-1) submatrix of the Jacobian matrix of the system.
+
 for row in range(nvar):
     for col in range(nvar):
         submatrixrows = list(range(nvar))
@@ -424,9 +469,13 @@ for row in range(nvar):
     if getout==1:
         break
     
+# The script defines the vector \phi_1^{[1]} that spans the kernel of the Jacobian matrix with dummy matrices.
+    
 coefsubmatrix = matrix('dummysubmatrix', nvar-1, invertiblesubmatrix)
 
 phi11NF = kernel_determination(phi11NF, coefmat11, criticalcol, coefsubmatrix, submatrixrows, submatrixcols)
+
+# The script normalizes the \phi_1^{[1]} if requested.
 
 if phiunit=='y':
     phi11NF.actualcoord = Mul(Pow(sqrt(phi11NF.actualcoord.dot(conjugate(phi11NF.actualcoord))),-1),
@@ -435,6 +484,8 @@ if phiunit=='y':
 phi11NF_eval = evaluation_dict(phi11NF)
 
 print('First order ready')
+
+# The script solves the linear equations to find the second-order vectors.
 
 DS_phi11conjphi11 = secondorderapplied(phi11NF, phi11NF.conj)
 DS_phi11phi11 = secondorderapplied(phi11NF, phi11NF)
@@ -462,6 +513,8 @@ W211NF_eval = evaluation_dict(W211NF)
         
 print('Second order ready')
 
+# The script defines a few terms to find the cubic coefficients.
+
 DS_phi11W02 = secondorderapplied(phi11NF, W02NF)
 DS_conjphi11W22 = secondorderapplied(phi11NF.conj, W22NF)
 
@@ -473,9 +526,13 @@ TS_phi11phi11conjphi11 = thirdorderapplied(phi11NF, phi11NF, phi11NF.conj)
 Tcoefsubmatrix = matrix('Tdummysubmatrix', nvar - 1, transpose(invertiblesubmatrix))
 Tcoefmat11 = matrix('Tcoefmat', nvar, transpose(coefmat11.actualcoord))
 
+# The script finds the vector \psi_1^{[1]} that spans the Kernel of the adjoint of the Jacobian matrix.
+
 psi11NF = kernel_determination(psi11NF, Tcoefmat11, criticalrow, Tcoefsubmatrix, submatrixcols, submatrixrows)
 
 psi11NF_eval = evaluation_dict(psi11NF)
+
+# The script obtains the cubic oefficients.
 
 denominator = phi11NF.dummy.dot(psi11NF.dummy)
 
@@ -489,6 +546,8 @@ C112 = Mul(Pow(denominator, -1),
 C130conj = conjugate(C130)
 
 C112conj = conjugate(C112)
+
+# The script gets the cross-order coefficient if requested.
 
 if crosscoef=='y':
     try:    
@@ -504,7 +563,11 @@ if crosscoef=='y':
     except:
         print('The parameter crosspar is not a parameter of the system.')
 
+# The script continues with the following orders to find the quintic coefficients if requested.
+
 if fifthcoef=='y':
+    # The script finds W_1^{[3]} using an analogous approach to the one used to find \phi_1^{[1]}.
+    
     DS_phi11W22 = secondorderapplied(phi11NF, W22NF)
     DS_phi11W011 = secondorderapplied(phi11NF, W011NF)
     
@@ -515,6 +578,8 @@ if fifthcoef=='y':
     
     W13NF = critical_linearsolver(W13NF, negativeRHS, criticalcol, coefsubmatrix,
                                   submatrixrows, submatrixcols)
+    
+    # The script orthogonalizes W_1^{[3]} with respect to \phi_1^{[1]} if requested.
 
     if orthogonal=='y':
         if phiunit=='y':
@@ -541,6 +606,8 @@ if fifthcoef=='y':
         
     negativeRHS.actualcoord = Add(Mul(2, DS_phi11W22), TS_phi11phi11phi11)
     
+    # The script finds W_3^{[3]}
+    
     W33NF = linearsolver(W33NF, negativeRHS, coefmat33)
     
     negativeRHS.actualcoord = Add(Mul(2, DS_phi11W22), Mul(2, DS_phi11W011), Mul(3, TS_phi11phi11phi11))
@@ -558,6 +625,8 @@ if fifthcoef=='y':
     W321NF_eval = evaluation_dict(W321NF)
     
     print('Third order ready')
+    
+    # The code finds the fourth order vectors.
     
     DS_W02W02 = secondorderapplied(W02NF, W02NF)
     DS_W22conjW22 = secondorderapplied(W22NF, W22NF.conj)
@@ -653,6 +722,8 @@ if fifthcoef=='y':
     W222NF_eval = evaluation_dict(W222NF)
     
     print('Fourth order ready')
+    
+    # The script computes the quintic coefficients in the normal form.
     
     DS_phi11W04 = secondorderapplied(phi11NF, W04NF)
     DS_phi11conjW04 = secondorderapplied(phi11NF, W04NF.conj)
@@ -819,6 +890,9 @@ elif fifthcoef=='y':
 file = open('Find codimension-two bifurcation points.txt', 'w')
 file.write(str(cod2))
 file.close()
+
+# The sript saves text files with all the information required by Mathematica to find and plot
+# the bifurcation diagram.
     
 if plot2d=='y':
     try:
