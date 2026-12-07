@@ -182,24 +182,6 @@ for counter1 in range(4):
         else:
             exec(f'coefmat{counter1}{counter2} = matrix("coefmat{counter1}{counter2}", nvar, Add(jacobianmat, Mul(- Pow({counter1}, 2), muNF, diffmatrix), Mul(- {counter2}, I, omegaNF, eye(nvar))))')
 
-# coefmat00 = matrix('coefmat00', nvar, jacobianmat)
-# coefmat11 = matrix('coefmat11', nvar, Add(jacobianmat, Mul(- 1, muNF, diffmatrix),
-#                                           Mul(- 1, dummyrealpart, eye(nvar)),
-#                                           Mul(- 1, I, omegaNF, eye(nvar))))
-# coefmat02 = matrix('coefmat02', nvar, Add(jacobianmat, Mul(- 2, I, omegaNF, eye(nvar))))
-# coefmat20 = matrix('coefmat20', nvar, Add(jacobianmat, Mul(- 4, muNF, diffmatrix)))
-# coefmat22 = matrix('coefmat22', nvar, Add(jacobianmat, Mul(- 4, muNF, diffmatrix),
-#                                           Mul(-2, I, omegaNF, eye(nvar))))
-# coefmat33 = matrix('coefmat33', nvar, Add(jacobianmat, Mul(- 9, muNF, diffmatrix),
-#                                           Mul(- 3, I, omegaNF, eye(nvar))))
-# coefmat31 = matrix('coefmat31', nvar, Add(jacobianmat, Mul(- 9, muNF, diffmatrix),
-#                                           Mul(- 1, I, omegaNF, eye(nvar))))
-# coefmat13 = matrix('coefmat13', nvar, Add(jacobianmat, Mul(- 1, muNF, diffmatrix),
-#                                           Mul(- 3, I, omegaNF, eye(nvar))))
-# coefmat04 = matrix('coefmat04', nvar, Add(jacobianmat, Mul(- 4, I, omegaNF, eye(nvar))))
-# coefmat24 = matrix('coefmat24', nvar, Add(jacobianmat, Mul(- 4, muNF, diffmatrix),
-#                                           Mul(- 4, I, omegaNF, eye(nvar))))
-
 jacobianmatdet = coefmat11.dummy.det()
 
 for row in range(nvar):
@@ -514,19 +496,6 @@ if crosscoef=='y':
         
         pre_C11 = Mul(Pow(denominator, -1),
                       psi11NF.dummy.dot(Mul(Add(jacobianmat, Mul(- muNF, diffmatrix)), phi11NF.dummy)))
-        
-        # file = open('Kernels.txt', 'w')
-        # for varnum in range(nvar):
-        #     if varnum<nvar - 1:
-        #         file.write(mathematica_code(phi11NF.actualcoord[varnum]) + ',')
-        #     else:
-        #         file.write(mathematica_code(phi11NF.actualcoord[varnum]) + '\n')
-        # for varnum in range(nvar):
-        #     if varnum<nvar - 1:
-        #         file.write(mathematica_code(psi11NF.actualcoord[varnum]) + ',')
-        #     else:
-        #         file.write(mathematica_code(psi11NF.actualcoord[varnum]))
-        # file.close()
 
         file = open('To get cross-order coefficient.txt', 'w')
         file.write(mathematica_code(crosspar) + '\n')
